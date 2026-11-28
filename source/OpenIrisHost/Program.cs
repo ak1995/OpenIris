@@ -186,10 +186,33 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
         private readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback callback, object? state, ManualResetEventSlim? done)> queue =
             new System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback, object?, ManualResetEventSlim?)>();
 
+        // Adding and completing under one lock, so nothing is added once the loop has ended.
+        private readonly object gate = new object();
+        private bool completed;
         private int threadId;
 
-        public override void Post(SendOrPostCallback d, object? state) => queue.Add((d, state, null));
+        /// <summary>
+        /// Runs the callback on this context's thread. After the loop has ended (a continuation that
+        /// finishes during or after shutdown), on the thread pool instead of throwing.
+        /// </summary>
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            lock (gate)
+            {
+                if (!completed)
+                {
+                    queue.Add((d, state, null));
+                    return;
+                }
+            }
 
+            ThreadPool.QueueUserWorkItem(_ => Invoke(d, state));
+        }
+
+        /// <summary>
+        /// Runs the callback on this context's thread and waits for it. After the loop has ended (a web
+        /// request during shutdown), on the calling thread instead of throwing.
+        /// </summary>
         public override void Send(SendOrPostCallback d, object? state)
         {
             if (Environment.CurrentManagedThreadId == threadId)
@@ -199,7 +222,17 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
             }
 
             using var done = new ManualResetEventSlim();
-            queue.Add((d, state, done));
+            lock (gate)
+            {
+                if (completed)
+                {
+                    d(state);
+                    return;
+                }
+
+                queue.Add((d, state, done));
+            }
+
             done.Wait();
         }
 
@@ -216,16 +249,12 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
             try
             {
                 var task = main();
-                task.ContinueWith(_ => queue.CompleteAdding(), TaskScheduler.Default);
+                task.ContinueWith(_ => Complete(), TaskScheduler.Default);
                 foreach (var (callback, state, done) in queue.GetConsumingEnumerable())
                 {
                     try
                     {
-                        callback(state);
-                    }
-                    catch (Exception ex)
-                    {
-                        Trace.WriteLine("ERROR: " + ex);
+                        Invoke(callback, state);
                     }
                     finally
                     {
@@ -241,6 +270,32 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
             }
         }
 
-        public void Dispose() => queue.Dispose();
+        /// <summary>
+        /// Ends the loop once what was already added has run. The queue itself isn't disposed: other
+        /// threads may still post (they then run on the thread pool).
+        /// </summary>
+        public void Dispose() => Complete();
+
+        private void Complete()
+        {
+            lock (gate)
+            {
+                if (completed) return;
+                completed = true;
+                queue.CompleteAdding();
+            }
+        }
+
+        private static void Invoke(SendOrPostCallback callback, object? state)
+        {
+            try
+            {
+                callback(state);
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine("ERROR: " + ex);
+            }
+        }
     }
 }

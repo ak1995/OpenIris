@@ -90,6 +90,52 @@ namespace OpenIris.Tests
         }
 
         /// <summary>
+        /// Values that round to zero are written without a sign, as .NET Framework writes them (".NET Core
+        /// keeps the sign of -0"), but infinities, NaN and real negative values keep theirs, in any culture.
+        /// </summary>
+        [DataTestMethod]
+        [DataRow("")]
+        [DataRow("de-DE")]
+        public void SignOfZeroInfinityAndNaN(string cultureName)
+        {
+            var culture = Thread.CurrentThread.CurrentCulture;
+            Thread.CurrentThread.CurrentCulture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : new CultureInfo(cultureName);
+            try
+            {
+                var format = CultureInfo.CurrentCulture.NumberFormat;
+                var data = new EyeTrackerData
+                {
+                    EyeDataRaw = new EyeCollection<EyeData?>(
+                        new EyeData
+                        {
+                            Pupil = new PupilData(new PointF(float.NegativeInfinity, -0.00001f), new SizeF(-0.0f, float.PositiveInfinity), float.NaN),
+                            Iris = new IrisData(new PointF(1, 1), -0.00004f),
+                            TorsionAngle = -1.5,
+                            CornealReflections = Array.Empty<CornealReflectionData>(),
+                        },
+                        null),
+                };
+
+                var header = EyeTrackerData.GetStringHeader().Split(' ');
+                var line = data.GetStringLine().Split(' ');
+                string Value(string column) => line[Array.IndexOf(header, column)];
+
+                Assert.AreEqual(format.NegativeInfinitySymbol, Value("LeftPupilX"), "-Infinity keeps its sign.");
+                Assert.AreEqual(format.PositiveInfinitySymbol, Value("LeftPupilHeight"));
+                Assert.AreEqual(format.NaNSymbol, Value("LeftPupilAngle"));
+                var zero = 0.0.ToString("0.0000");
+                Assert.AreEqual(zero, Value("LeftPupilY"), "-0.00001 rounds to an unsigned zero.");
+                Assert.AreEqual(zero, Value("LeftPupilWidth"), "-0 is written without a sign.");
+                Assert.AreEqual(zero, Value("LeftIrisRadius"), "-0.00004 rounds to an unsigned zero.");
+                Assert.AreEqual((-1.5).ToString("0.0000"), Value("LeftTorsion"), "Real negative values keep their sign.");
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentCulture = culture;
+            }
+        }
+
+        /// <summary>
         /// A frame with every field set, and now and then a missing eye, fewer reflections, no
         /// eyelids, NaN or large values.
         /// </summary>

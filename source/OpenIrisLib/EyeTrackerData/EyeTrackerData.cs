@@ -203,18 +203,25 @@ namespace OpenIris
         /// <summary>
         /// The value as .NET Framework writes it: .NET Core 3.0 and later keep the sign of a negative zero
         /// (-0.0000, as of -0.0 or -0.00001), so the data files would differ from those written on Windows.
+        /// Only a zero loses its sign: everything after the sign is zeros and the decimal separator, so
+        /// -Infinity, NaN and real negative values are left as they are.
         /// </summary>
         private static string Format(string value)
         {
 #if !NETFRAMEWORK
-            if (value.Length > 1 && value[0] == '-')
+            var format = System.Globalization.NumberFormatInfo.CurrentInfo;
+            var sign = format.NegativeSign;
+            if (value.Length > sign.Length && value.StartsWith(sign, StringComparison.Ordinal))
             {
-                for (int i = 1; i < value.Length; i++)
+                var unsigned = value.Substring(sign.Length);
+                var digits = unsigned.Replace(format.NumberDecimalSeparator, string.Empty);
+                if (digits.Length == 0) return value;
+                foreach (var c in digits)
                 {
-                    if (char.IsDigit(value[i]) && value[i] != '0') return value;
+                    if (c != '0') return value;
                 }
 
-                return value.Substring(1);
+                return unsigned;
             }
 #endif
             return value;
