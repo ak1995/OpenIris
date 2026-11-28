@@ -1,4 +1,4 @@
-//-----------------------------------------------------------------------
+﻿//-----------------------------------------------------------------------
 // <copyright file="DataFileLinesTests.cs">
 //     Copyright (c) 2026 Jorge Otero-Millan, University of California, Berkeley.
 //     Licensed under the GNU Affero General Public License v3.0. See LICENSE in the repository root.
@@ -51,6 +51,35 @@ namespace OpenIris.Tests
                 var lines = actual.ToString().Split(new[] { Environment.NewLine }, StringSplitOptions.None).Take(expected.Length).ToArray();
                 for (int i = 0; i < expected.Length; i++)
                 {
+#if !NETFRAMEWORK
+                    // .NET (Core) gives the same values with two differences from .NET Framework, where the baseline
+                    // was written. "R" (the streamed values, every third line) is the shortest text that reads back
+                    // as the same double, not always 17 digits. And System.Numerics' Quaternion uses single precision
+                    // sines (MathF), so the calibrated gaze and up vectors can differ by one float rounding step,
+                    // which now and then changes the last decimal written to the data files. So here: the same
+                    // text, or the same value within one float step (streamed) or one unit of the last decimal.
+                    if (expected[i] != lines[i])
+                    {
+                        var expectedValues = expected[i].Split(' ');
+                        var actualValues = lines[i].Split(' ');
+                        bool streamed = i % 3 == 2;
+                        bool Same(string e, string a)
+                        {
+                            if (e == a) return true;
+                            if (!double.TryParse(e, NumberStyles.Float, CultureInfo.InvariantCulture, out var ev) ||
+                                !double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var av)) return false;
+                            return streamed
+                                ? ev.Equals(av) || Math.Abs(ev - av) <= 1e-6 * Math.Max(1, Math.Abs(ev))
+                                : Math.Abs(ev - av) <= 1.5e-4;
+                        }
+
+                        var different = Enumerable.Range(0, Math.Max(expectedValues.Length, actualValues.Length))
+                            .Where(k => k >= expectedValues.Length || k >= actualValues.Length || !Same(expectedValues[k], actualValues[k])).ToList();
+                        Assert.AreEqual(0, different.Count, $"Line {i + 1} differs: " + string.Join(", ", different.Take(10)
+                            .Select(k => $"[{k}] expected {(k < expectedValues.Length ? expectedValues[k] : "none")}, got {(k < actualValues.Length ? actualValues[k] : "none")}")));
+                        continue;
+                    }
+#endif
                     Assert.AreEqual(expected[i], lines[i], $"Line {i + 1} differs.");
                 }
             }

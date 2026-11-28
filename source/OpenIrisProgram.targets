@@ -2,7 +2,8 @@
   <!-- Imported by the programs of the OpenIris folder. -->
   <!-- Everything the programs (OpenIris.exe, OpenIrisProcess.exe) use goes in lib\ (App.config tells .NET to look there), so its folder only
        has the program, its configuration and settings files, and folders (and the sample videos). -->
-  <Target Name="PutLibrariesInLib" BeforeTargets="_CopyFilesMarkedCopyLocal">
+  <!-- Only for .NET Framework, which finds lib\ through App.config: the portable build keeps them next to the program. -->
+  <Target Name="PutLibrariesInLib" BeforeTargets="_CopyFilesMarkedCopyLocal" Condition="'$(OpenIrisIsNetFramework)' == 'true'">
     <ItemGroup>
       <ReferenceCopyLocalPaths Update="@(ReferenceCopyLocalPaths)" DestinationSubDirectory="lib\%(ReferenceCopyLocalPaths.DestinationSubDirectory)" />
       <!-- The native DLLs (OpenCV and the C++ runtime it uses) in lib\x64\, where EmguCV looks for
@@ -13,7 +14,7 @@
   <PropertyGroup>
     <SampleVideosDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\sample-videos\'))</SampleVideosDir>
   </PropertyGroup>
-  <Target Name="PutFilesToCopyInLib" AfterTargets="GetCopyToOutputDirectoryItems">
+  <Target Name="PutFilesToCopyInLib" AfterTargets="GetCopyToOutputDirectoryItems" Condition="'$(OpenIrisIsNetFramework)' == 'true'">
     <ItemGroup>
       <_OpenIrisToLib Include="@(_SourceItemsToCopyToOutputDirectory)" Condition="'%(_SourceItemsToCopyToOutputDirectory.RootDir)%(_SourceItemsToCopyToOutputDirectory.Directory)' != '$(SampleVideosDir)'" />
       <_SourceItemsToCopyToOutputDirectory Remove="@(_OpenIrisToLib)" />
@@ -22,5 +23,9 @@
       <_SourceItemsToCopyToOutputDirectoryAlways Remove="@(_OpenIrisToLibAlways)" />
       <_SourceItemsToCopyToOutputDirectoryAlways Include="@(_OpenIrisToLibAlways)" TargetPath="lib\%(_OpenIrisToLibAlways.TargetPath)" />
     </ItemGroup>
+  </Target>
+  <!-- EyeTrackerPluginManager needs the Plugins folder; in the Windows build the plugin projects create it. -->
+  <Target Name="CreatePluginsFolder" AfterTargets="Build" Condition="'$(OpenIrisIsNetFramework)' != 'true'">
+    <MakeDir Directories="$(OpenIrisPluginsDir)" />
   </Target>
 </Project>

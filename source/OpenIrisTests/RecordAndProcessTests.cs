@@ -10,6 +10,7 @@ namespace OpenIris.Tests
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    using Range = OpenIris.Range;
     using Emgu.CV;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
     using OpenIris.ImageGrabbing;

@@ -130,7 +130,7 @@ namespace OpenIris
                     break;
                 }
 
-                var headFrameNumber = data.TimeStamp.FrameNumber;
+                var headFrameNumber = data!.TimeStamp.FrameNumber;
 
                 // If head data is older than the image drop it because we asume the
                 // processed images come in order so we will never get a request for this frame

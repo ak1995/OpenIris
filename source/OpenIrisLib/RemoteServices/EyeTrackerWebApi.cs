@@ -539,7 +539,7 @@ namespace OpenIris
             string[]? options = null;
             if (converter.GetStandardValuesSupported())
             {
-                options = converter.GetStandardValues()?.Cast<object>().Select(o => converter.ConvertToInvariantString(o)).ToArray();
+                options = converter.GetStandardValues()?.Cast<object>().Select(o => converter.ConvertToInvariantString(o)!).ToArray();
             }
 
             return new

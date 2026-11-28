@@ -181,7 +181,7 @@ namespace OpenIris
                 Section("Computer");
                 Line("Name", Environment.MachineName, 2);
                 Line("Windows", $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})", 2);
-                Line("Processor", $"{Registry(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")?.Trim()}, {Environment.ProcessorCount} logical processors", 2);
+                Line("Processor", $"{ProcessorName()?.Trim()}, {Environment.ProcessorCount} logical processors", 2);
                 Line("Memory", $"{TotalMemoryGB():0.0} GB", 2);
                 if (setup) Line("Free disk space", FreeSpace(dataFileName ?? settings.DataFolder), 2);
                 Line(".NET", $"{RuntimeInformation.FrameworkDescription}, {RuntimeInformation.ProcessArchitecture} process", 2);
@@ -229,6 +229,27 @@ namespace OpenIris
             }
         }
 
+        /// <summary>
+        /// The processor's name: from the registry on Windows, /proc/cpuinfo on Linux, null if unknown.
+        /// </summary>
+        private static string? ProcessorName()
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                return Registry(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString");
+            }
+
+            try
+            {
+                var line = File.ReadLines("/proc/cpuinfo").FirstOrDefault(l => l.StartsWith("model name", StringComparison.Ordinal));
+                return line?.Substring(line.IndexOf(':') + 1);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         private static string FreeSpace(string fileName)
         {
             try
@@ -244,8 +265,19 @@ namespace OpenIris
 
         private static double TotalMemoryGB()
         {
-            var status = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
-            return GlobalMemoryStatusEx(ref status) ? status.TotalPhysical / 1e9 : double.NaN;
+#if !NETFRAMEWORK
+            // GlobalMemoryStatusEx is in Windows' kernel32: elsewhere, the memory .NET sees.
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1e9;
+#endif
+            try
+            {
+                var status = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
+                return GlobalMemoryStatusEx(ref status) ? status.TotalPhysical / 1e9 : double.NaN;
+            }
+            catch (Exception)
+            {
+                return double.NaN;
+            }
         }
 
         [StructLayout(LayoutKind.Sequential)]

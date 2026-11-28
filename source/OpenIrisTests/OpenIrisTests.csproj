@@ -6,10 +6,10 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <!-- So NuGet copies the native OpenCV (runtimes\win-x64\native) next to the tests, as for OpenIris.exe. -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(OpenIrisIsNetFramework)' == 'true'">win-x64</RuntimeIdentifier>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <!-- Tests build into their own folder in the solution's bin, not next to OpenIris.exe. -->
-    <OutputPath>$(MSBuildThisFileDirectory)..\..\bin\OpenIrisTests\$(Configuration)\</OutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\bin\OpenIrisTests\$(OpenIrisFrameworkDir)$(Configuration)\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -17,14 +17,23 @@
     <PackageReference Include="MSTest.TestFramework" />
     <!-- OpenIrisLib keeps its packages private, so reference the ones it needs at run time here. -->
     <PackageReference Include="Emgu.CV" />
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' == 'true'">
     <PackageReference Include="Emgu.CV.runtime.windows" />
     <PackageReference Include="Emgu.CV.Bitmap" />
-    <PackageReference Include="System.Text.Json" />
     <!-- ONNX Runtime, for the webcam's appearance gaze network (AppearanceTests), as for OpenIris.exe. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" ExcludeAssets="native" />
     <PackageReference Include="Microsoft.AI.DirectML" ExcludeAssets="all" />
   </ItemGroup>
-  <ItemGroup>
+  <!-- Portable build (Linux): the native OpenCV for Ubuntu and MEF. No DirectML, so no AppearanceTests
+       (the webcam's ONNX network) yet. -->
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' != 'true'">
+    <PackageReference Include="Emgu.CV.runtime.ubuntu-x64" />
+    <PackageReference Include="System.ComponentModel.Composition" />
+    <Compile Remove="AppearanceTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' == 'true'">
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />

@@ -74,7 +74,7 @@ namespace OpenIris
             get
             {
                 var profiles = Directory.Exists(ProfilesFolder)
-                    ? Directory.GetFiles(ProfilesFolder, "*.xml").Select(Path.GetFileNameWithoutExtension).ToList()
+                    ? Directory.GetFiles(ProfilesFolder, "*.xml").Select(f => Path.GetFileNameWithoutExtension(f)!).ToList()
                     : new List<string>();
                 if (!profiles.Contains(Profile, StringComparer.OrdinalIgnoreCase)) profiles.Add(Profile);
                 return profiles.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -473,7 +473,7 @@ namespace OpenIris
             try
             {
                 using var reader = new StreamReader(file);
-                var settings = (EyeTrackerSettings)ProfileSerializer().Deserialize(reader);
+                var settings = (EyeTrackerSettings)ProfileSerializer().Deserialize(reader)!;
 
                 // As in Load(file): select again to add the defaults of any plugin whose settings were skipped.
                 settings.EyeTrackerSystem = settings.EyeTrackerSystem;

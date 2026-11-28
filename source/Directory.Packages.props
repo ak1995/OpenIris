@@ -13,6 +13,10 @@
          against the EmguCV that OpenIris provides at run time. -->
     <PackageVersion Include="Emgu.CV" Version="[4.12.0.5764]" />
     <PackageVersion Include="Emgu.CV.runtime.windows" Version="4.12.0.5764" />
+    <!-- The native OpenCV for Linux, for the portable (net10.0) build. -->
+    <PackageVersion Include="Emgu.CV.runtime.ubuntu-x64" Version="4.12.0.5764" />
+    <!-- MEF (plugin discovery), which .NET Framework has built in. -->
+    <PackageVersion Include="System.ComponentModel.Composition" Version="10.0.0" />
     <PackageVersion Include="Emgu.CV.Bitmap" Version="4.12.0.5764" />
     <PackageVersion Include="Emgu.CV.UI" Version="4.12.0.5764" />
     <!-- Web server of the remote control API and web client (MIT). -->

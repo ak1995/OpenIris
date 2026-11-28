@@ -5,7 +5,15 @@
   <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' == 'true'">
     <!-- This file is imported before the SDK defaults Configuration, so default it here for OutputPath. -->
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
-    <TargetFramework>net48</TargetFramework>
+    <!-- net48 for the Windows build. Pass -p:OpenIrisTargetFramework=net10.0 for the portable (Linux) build
+         of the core, the command line program and the tests; it builds into its own folders (below), so the
+         two frameworks never write the same DLLs or intermediate files. -->
+    <OpenIrisTargetFramework Condition="'$(OpenIrisTargetFramework)' == ''">net48</OpenIrisTargetFramework>
+    <TargetFramework>$(OpenIrisTargetFramework)</TargetFramework>
+    <OpenIrisIsNetFramework Condition="$(OpenIrisTargetFramework.StartsWith('net4'))">true</OpenIrisIsNetFramework>
+    <OpenIrisIsNetFramework Condition="'$(OpenIrisIsNetFramework)' == ''">false</OpenIrisIsNetFramework>
+    <!-- Folder under bin\ and bin\obj\ for the portable build; empty (the original folders) for net48. -->
+    <OpenIrisFrameworkDir Condition="'$(OpenIrisIsNetFramework)' != 'true'">$(OpenIrisTargetFramework)\</OpenIrisFrameworkDir>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>8.0</LangVersion>
@@ -13,14 +21,17 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- OpenIris.exe builds into OpenIrisBinDir, the libraries into lib\ (OpenIrisLibDir) and the plugins
          into Plugins\ (OpenIrisPluginsDir), so the folder of OpenIris.exe stays tidy. -->
-    <OpenIrisBinDir>$(MSBuildThisFileDirectory)..\bin\x64\$(Configuration)\</OpenIrisBinDir>
+    <OpenIrisBinDir>$(MSBuildThisFileDirectory)..\bin\$(OpenIrisFrameworkDir)x64\$(Configuration)\</OpenIrisBinDir>
     <OpenIrisLibDir>$(OpenIrisBinDir)lib\</OpenIrisLibDir>
+    <!-- .NET (Core) doesn't read App.config's probing path, so in the portable build the libraries stay next
+         to the program (OpenIrisFolders.Program handles both layouts). -->
+    <OpenIrisLibDir Condition="'$(OpenIrisIsNetFramework)' != 'true'">$(OpenIrisBinDir)</OpenIrisLibDir>
     <OpenIrisPluginsDir>$(OpenIrisBinDir)Plugins\</OpenIrisPluginsDir>
     <OutputPath>$(OpenIrisBinDir)</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- Intermediate files (obj) in the solution's bin folder too, one folder per project, not next to the
          sources. Has to be set here: the SDK uses it before it reads the project file. -->
-    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\bin\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\bin\obj\$(OpenIrisFrameworkDir)$(MSBuildProjectName)\</BaseIntermediateOutputPath>
     <!-- GitVersion 5 passes this path to gitversion.exe without quotes, so it can't have spaces (the full path
          has them): relative to the project folder, where MSBuild runs. -->
     <!-- Old obj and bin folders next to the sources aren't sources. -->

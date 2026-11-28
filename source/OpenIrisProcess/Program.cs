@@ -13,6 +13,8 @@ namespace OpenIris.Process
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    // OpenIris.Range, not System.Range (.NET Core has one too, and the using above would win).
+    using Range = OpenIris.Range;
 
     /// <summary>
     /// Processes a recording from the command line, as Process Video does in OpenIris: for scripts that

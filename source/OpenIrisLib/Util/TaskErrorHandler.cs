@@ -57,7 +57,7 @@ namespace OpenIris
             if (task.IsFaulted is false) return;
 
             exceptions.Add(task.Exception);
-            Trace.WriteLine("ERROR: " + task.Exception.InnerException.Message);
+            Trace.WriteLine("ERROR: " + task.Exception!.InnerException!.Message);
 
             // Make sure the action only gets ran once even if multiple
             // exceptions occur.

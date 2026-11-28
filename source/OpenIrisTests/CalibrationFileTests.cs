@@ -7,7 +7,9 @@
 namespace OpenIris.Tests
 {
     using System.Drawing;
+#if NETFRAMEWORK
     using System.Drawing.Imaging;
+#endif
     using System.IO;
     using Emgu.CV;
     using Emgu.CV.Structure;
@@ -48,6 +50,8 @@ namespace OpenIris.Tests
             }
         }
 
+#if NETFRAMEWORK
+        // GDI+ bitmaps (System.Drawing.Common) are Windows only in .NET: these two check the old format with them.
         [TestMethod]
         public void ReadsTorsionReferenceWrittenTheOldWay()
         {
@@ -72,6 +76,7 @@ namespace OpenIris.Tests
 
             AssertSameImage(image, bitmap.ToImage<Gray, byte>());
         }
+#endif
 
         [TestMethod]
         public void TorsionReferenceRoundTrip()

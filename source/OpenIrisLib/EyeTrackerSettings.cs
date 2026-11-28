@@ -370,7 +370,7 @@ namespace OpenIris
                 using var file = new StreamReader(settingsFileName);
                 using var xmlreader = XmlReader.Create(file);
 
-                var settings = (EyeTrackerSettings)reader.Deserialize(xmlreader);
+                var settings = (EyeTrackerSettings)reader.Deserialize(xmlreader)!;
 
                 // The selected plugins are read before the lists of settings, which then replace the
                 // defaults the selection added. Selecting them again adds the defaults back for any

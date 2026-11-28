@@ -108,7 +108,7 @@ namespace OpenIris
             }
             catch (ReflectionTypeLoadException ex)
             {
-                return ex.Types.Where(t => t != null);
+                return ex.Types.Where(t => t != null)!;
             }
         }
 
@@ -178,7 +178,7 @@ namespace OpenIris
         /// <returns>Name of the plugin.</returns>
         public static string GetPluginName(Type t)
         {
-            return ((PluginDescriptionAttribute)Attribute.GetCustomAttribute(t, typeof(PluginDescriptionAttribute))).Name;
+            return ((PluginDescriptionAttribute)Attribute.GetCustomAttribute(t, typeof(PluginDescriptionAttribute))!).Name;
         }
     }
 
@@ -210,7 +210,7 @@ namespace OpenIris
                 var sb = new StringBuilder();
                 foreach (var exSub in ex.LoaderExceptions)
                 {
-                    sb.AppendLine(exSub.Message);
+                    sb.AppendLine(exSub!.Message);
                     if (exSub is FileNotFoundException exFileNotFound)
                     {
                         if (!string.IsNullOrEmpty(exFileNotFound.FusionLog))

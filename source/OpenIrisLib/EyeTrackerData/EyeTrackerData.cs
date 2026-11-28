@@ -196,9 +196,29 @@ namespace OpenIris
         }
 
         // Write a value of the line, separated by a space from the previous one.
-        private static void Add(StringBuilder line, double value) => Separate(line).Append(value.ToString("0.0000"));
+        private static void Add(StringBuilder line, double value) => Separate(line).Append(Format(value.ToString("0.0000")));
 
-        private static void Add(StringBuilder line, float value) => Separate(line).Append(value.ToString("0.0000"));
+        private static void Add(StringBuilder line, float value) => Separate(line).Append(Format(value.ToString("0.0000")));
+
+        /// <summary>
+        /// The value as .NET Framework writes it: .NET Core 3.0 and later keep the sign of a negative zero
+        /// (-0.0000, as of -0.0 or -0.00001), so the data files would differ from those written on Windows.
+        /// </summary>
+        private static string Format(string value)
+        {
+#if !NETFRAMEWORK
+            if (value.Length > 1 && value[0] == '-')
+            {
+                for (int i = 1; i < value.Length; i++)
+                {
+                    if (char.IsDigit(value[i]) && value[i] != '0') return value;
+                }
+
+                return value.Substring(1);
+            }
+#endif
+            return value;
+        }
 
         private static void Add(StringBuilder line, ulong value) => Separate(line).Append(value.ToString());
 

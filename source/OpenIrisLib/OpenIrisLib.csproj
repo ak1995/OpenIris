@@ -16,7 +16,7 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DebugType>none</DebugType>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' == 'true'">
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.Numerics" />
@@ -29,6 +29,9 @@
     <PackageReference Include="Emgu.CV" PrivateAssets="runtime;build;buildTransitive;native;contentFiles;analyzers" />
     <PackageReference Include="EmbedIO" PrivateAssets="all" />
     <PackageReference Include="System.Text.Json" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' != 'true'">
+    <PackageReference Include="System.ComponentModel.Composition" />
   </ItemGroup>
   <ItemGroup>
     <!-- The web client, served by EyeTrackerWebServer from the embedded files. -->
