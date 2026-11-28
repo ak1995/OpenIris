@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OpenIrisHost: runs the eye tracker without a window, controlled from the browser (the web client and
+       API of the remote services), for computers without Windows Forms (Linux). Same libraries, plugins,
+       settings profiles and SampleVideos folder as OpenIris.exe and OpenIrisProcess, next to them.
+       Built with the portable build: -p:OpenIrisTargetFramework=net10.0. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OpenIris.Host</RootNamespace>
+    <AssemblyName>OpenIrisHost</AssemblyName>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Emgu.CV" />
+    <PackageReference Include="EmbedIO" />
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' == 'true'">
+    <PackageReference Include="Emgu.CV.runtime.windows" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OpenIrisIsNetFramework)' != 'true'">
+    <PackageReference Include="Emgu.CV.runtime.ubuntu-x64" />
+    <PackageReference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenIrisLib\OpenIrisLib.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The eye videos the Simulation system plays, in SampleVideos as for OpenIris.exe. -->
+    <None Include="..\..\sample-videos\JorgeLeft.mp4;..\..\sample-videos\JorgeRight.mp4" Link="SampleVideos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('..\..\sample-videos\JorgeLeft.avi') And Exists('..\..\sample-videos\JorgeRight.avi')">
+    <None Include="..\..\sample-videos\JorgeLeft.avi;..\..\sample-videos\JorgeRight.avi" Link="SampleVideos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="..\OpenIrisProgram.targets" />
+</Project>

@@ -28,4 +28,7 @@
   <Target Name="CreatePluginsFolder" AfterTargets="Build" Condition="'$(OpenIrisIsNetFramework)' != 'true'">
     <MakeDir Directories="$(OpenIrisPluginsDir)" />
   </Target>
+  <Target Name="CreatePublishedPluginsFolder" AfterTargets="Publish" Condition="'$(OpenIrisIsNetFramework)' != 'true'">
+    <MakeDir Directories="$(PublishDir)Plugins" />
+  </Target>
 </Project>

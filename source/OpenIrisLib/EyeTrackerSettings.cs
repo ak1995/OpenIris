@@ -248,7 +248,12 @@ namespace OpenIris
         [Category("Recording"), Description("Folder where data is saved. Shared by all profiles.")]
         [SharedSetting]
         public string DataFolder { get => dataFolder; set => SetProperty(ref dataFolder, value, nameof(DataFolder)); }
-        private string dataFolder = @"C:\OpenIrisData"; // Default value
+        private string dataFolder = DefaultDataFolder; // Default value
+
+        // C:\OpenIrisData on Windows; elsewhere (Linux) OpenIrisData in the home folder, as a C:\ path isn't one there.
+        private static string DefaultDataFolder => System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)
+            ? @"C:\OpenIrisData"
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify), "OpenIrisData");
 
         [Browsable(false)]
         [Category("Recording"), Description("Last file saved.")]
