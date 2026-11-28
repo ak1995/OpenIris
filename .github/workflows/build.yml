@@ -1,9 +1,9 @@
 # Builds the solution and runs the tests on every push and pull request.
 # Results show as a check mark or cross next to each commit on GitHub.
 #
-# The sample videos are not in git, so the video tests are skipped here (they run locally);
-# the synthetic-eye tests run everywhere. The speed test is skipped because timing on shared
-# build machines is not meaningful.
+# Two jobs: build (Windows, the .NET Framework solution) and ubuntu (the portable net10.0 build on
+# Linux, with smoke tests of OpenIrisProcess and OpenIrisHost). The speed test is skipped because
+# timing on shared build machines is not meaningful.
 name: Build and test
 
 on:
@@ -38,4 +38,72 @@ jobs:
         with:
           name: failed-baselines-${{ matrix.configuration }}
           path: bin/OpenIrisTests/${{ matrix.configuration }}/actual/
+          if-no-files-found: ignore
+
+  # The portable build (net10.0) on Linux: the core, OpenIrisProcess, OpenIrisHost and the tests.
+  # Ubuntu 24.04, as EmguCV's native OpenCV for Linux (Emgu.CV.runtime.ubuntu-x64) is built on it.
+  ubuntu:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # GitVersion needs the full history.
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the libraries of the native OpenCV
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libavcodec60 libavformat60 libavutil58 libswscale7 libhdf5-103-1t64 libvtk9.1t64 libgeotiff5 \
+            liblapack3 libblas3 libgtk-3-0t64 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0
+
+      - name: Build
+        run: |
+          for project in OpenIrisProcess OpenIrisHost OpenIrisTests; do
+            dotnet build source/$project/$project.csproj -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 -nologo -v:m
+          done
+
+      - name: Check that the native OpenCV finds its libraries
+        run: |
+          lib=bin/net10.0/x64/Debug/runtimes/ubuntu-x64/native/libcvextern.so
+          if ldd "$lib" | grep 'not found'; then exit 1; fi
+
+      # IPP (Intel's optimized routines in the Linux OpenCV) changes JOM's results by about 0.01 px, more
+      # than the baselines allow: off, the results match those of Windows.
+      - name: Test
+        env:
+          OPENCV_IPP: disabled
+        run: dotnet test source/OpenIrisTests/OpenIrisTests.csproj --no-build -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 --filter "TestCategory!=Hardware&TestCategory!=Measurement&FullyQualifiedName!~SampleVideoMatchesBaseline" --logger "console;verbosity=normal"
+
+      # The sample video baselines were made before the sample MP4s were re-encoded (with a repeated first
+      # frame), so they fail on Windows too. Shown, but not failing the job, until they are made again.
+      - name: Test the sample video baselines (out of date)
+        continue-on-error: true
+        env:
+          OPENCV_IPP: disabled
+        run: dotnet test source/OpenIrisTests/OpenIrisTests.csproj --no-build -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 --filter "FullyQualifiedName~SampleVideoMatchesBaseline" --logger "console;verbosity=normal"
+
+      - name: Publish OpenIrisHost
+        run: dotnet publish source/OpenIrisHost/OpenIrisHost.csproj -c Release -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 -o "$RUNNER_TEMP/publish" -nologo -v:m
+
+      # OpenIrisProcess on the sample videos; OpenIrisHost from outside the source tree: tracking, both eye
+      # images, a recording with an event and raw videos, and a clean stop by SIGTERM during a recording.
+      - name: Smoke tests
+        env:
+          OPENCV_IPP: disabled
+        run: tools/ci/ubuntu-smoke.sh bin/net10.0/x64/Debug "$RUNNER_TEMP/publish" "$RUNNER_TEMP/smoke"
+
+      - name: Upload the output of failed baseline tests and smoke tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-failed-tests
+          path: |
+            bin/OpenIrisTests/net10.0/Debug/actual/
+            ${{ runner.temp }}/smoke/*.log
+            ${{ runner.temp }}/smoke/recordings/*/*-log.log
           if-no-files-found: ignore
