@@ -77,15 +77,7 @@ jobs:
       - name: Test
         env:
           OPENCV_IPP: disabled
-        run: dotnet test source/OpenIrisTests/OpenIrisTests.csproj --no-build -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 --filter "TestCategory!=Hardware&TestCategory!=Measurement&FullyQualifiedName!~SampleVideoMatchesBaseline" --logger "console;verbosity=normal"
-
-      # The sample video baselines were made before the sample MP4s were re-encoded (with a repeated first
-      # frame), so they fail on Windows too. Shown, but not failing the job, until they are made again.
-      - name: Test the sample video baselines (out of date)
-        continue-on-error: true
-        env:
-          OPENCV_IPP: disabled
-        run: dotnet test source/OpenIrisTests/OpenIrisTests.csproj --no-build -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 --filter "FullyQualifiedName~SampleVideoMatchesBaseline" --logger "console;verbosity=normal"
+        run: dotnet test source/OpenIrisTests/OpenIrisTests.csproj --no-build -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 --filter "TestCategory!=Hardware&TestCategory!=Measurement" --logger "console;verbosity=normal"
 
       - name: Publish OpenIrisHost
         run: dotnet publish source/OpenIrisHost/OpenIrisHost.csproj -c Release -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64 -o "$RUNNER_TEMP/publish" -nologo -v:m
