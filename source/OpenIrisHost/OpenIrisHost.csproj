@@ -34,5 +34,10 @@
   <ItemGroup Condition="Exists('..\..\sample-videos\JorgeLeft.avi') And Exists('..\..\sample-videos\JorgeRight.avi')">
     <None Include="..\..\sample-videos\JorgeLeft.avi;..\..\sample-videos\JorgeRight.avi" Link="SampleVideos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- On .NET Framework the libraries go to lib\, which only an App.config probing path finds; OpenIris.exe
+       is the Windows program anyway. -->
+  <Target Name="OpenIrisHostIsPortableOnly" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform" Condition="'$(OpenIrisIsNetFramework)' == 'true'">
+    <Error Text="OpenIrisHost is for the portable build: pass -p:OpenIrisTargetFramework=net10.0. On Windows, OpenIris.exe has the same web client." />
+  </Target>
   <Import Project="..\OpenIrisProgram.targets" />
 </Project>

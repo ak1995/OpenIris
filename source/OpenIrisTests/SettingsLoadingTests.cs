@@ -16,6 +16,37 @@ namespace OpenIris.Tests
     [TestClass]
     public class SettingsLoadingTests
     {
+        /// <summary>
+        /// Off Windows a Windows data folder (C:\OpenIrisData, saved on Windows or by an earlier version) isn't a
+        /// path: it becomes the default, ~/OpenIrisData. Other folders, and every folder on Windows, stay.
+        /// </summary>
+        [TestMethod]
+        public void WindowsDataFolderOffWindows()
+        {
+            PipelineHarness.EnsurePluginsLoaded();
+            var onWindows = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows);
+            var defaultFolder = new EyeTrackerSettings().DataFolder;
+            var path = Path.Combine(Path.GetTempPath(), "OpenIrisSettingsDataFolderTest.xml");
+
+            try
+            {
+                new EyeTrackerSettings().Save(path);
+                File.WriteAllText(path, System.Text.RegularExpressions.Regex.Replace(
+                    File.ReadAllText(path), "<DataFolder>[^<]*</DataFolder>", @"<DataFolder>C:\OpenIrisData</DataFolder>"));
+                var loaded = EyeTrackerSettings.Load(path);
+
+                Assert.AreEqual(onWindows ? @"C:\OpenIrisData" : defaultFolder, loaded.DataFolder, "A saved C: drive folder.");
+                Assert.AreEqual(onWindows ? @"\\server\data" : defaultFolder, new EyeTrackerSettings { DataFolder = @"\\server\data" }.DataFolder, "A network share.");
+                var folder = Path.Combine(Path.GetTempPath(), "Some Data");
+                Assert.AreEqual(folder, new EyeTrackerSettings { DataFolder = folder }.DataFolder, "A folder of this computer stays.");
+                if (!onWindows) Assert.IsTrue(Path.IsPathRooted(defaultFolder) && defaultFolder.EndsWith("OpenIrisData"), defaultFolder);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
         [TestMethod]
         public void SettingsOfMissingPluginsAreSkipped()
         {

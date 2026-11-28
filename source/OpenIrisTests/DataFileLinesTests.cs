@@ -54,29 +54,33 @@ namespace OpenIris.Tests
 #if !NETFRAMEWORK
                     // .NET (Core) gives the same values with two differences from .NET Framework, where the baseline
                     // was written. "R" (the streamed values, every third line) is the shortest text that reads back
-                    // as the same double, not always 17 digits. And System.Numerics' Quaternion uses single precision
-                    // sines (MathF), so the calibrated gaze and up vectors can differ by one float rounding step,
-                    // which now and then changes the last decimal written to the data files. So here: the same
-                    // text, or the same value within one float step (streamed) or one unit of the last decimal.
+                    // as the same double, not always 17 digits: those compare by value. And System.Numerics'
+                    // Quaternion uses single precision sines (MathF), so the eye and head rotations can differ by one
+                    // float rounding step: their gaze, up and forward vectors and the angles computed from them (H, V,
+                    // T, roll, pitch, yaw), which now and then changes their last decimal in the data files. Only those
+                    // columns get that much room; everything else (the tracking, pupil area, opening...) must be the same.
                     if (expected[i] != lines[i])
                     {
                         var expectedValues = expected[i].Split(' ');
                         var actualValues = lines[i].Split(' ');
                         bool streamed = i % 3 == 2;
-                        bool Same(string e, string a)
+                        var columns = (i % 3 == 0 ? EyeTrackerData.GetStringHeader() : i % 3 == 1 ? EyeTrackerData.GetCalibratedStringHeader() : EyeTrackerData.GetStreamedHeader())
+                            .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        bool IsVector(int k) => k < columns.Length && System.Text.RegularExpressions.Regex.IsMatch(columns[k], "(Gaze|Up|Forward)[XYZ]$|^(Left|Right)[HVT]$|^Head(Roll|Pitch|Yaw)$");
+                        bool Same(int k, string e, string a)
                         {
                             if (e == a) return true;
                             if (!double.TryParse(e, NumberStyles.Float, CultureInfo.InvariantCulture, out var ev) ||
                                 !double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var av)) return false;
-                            return streamed
-                                ? ev.Equals(av) || Math.Abs(ev - av) <= 1e-6 * Math.Max(1, Math.Abs(ev))
-                                : Math.Abs(ev - av) <= 1.5e-4;
+                            if (streamed && ev.Equals(av)) return true;
+                            if (!IsVector(k)) return false;
+                            return streamed ? Math.Abs(ev - av) <= 1e-6 * Math.Max(1, Math.Abs(ev)) : Math.Abs(ev - av) <= 1.5e-4;
                         }
 
                         var different = Enumerable.Range(0, Math.Max(expectedValues.Length, actualValues.Length))
-                            .Where(k => k >= expectedValues.Length || k >= actualValues.Length || !Same(expectedValues[k], actualValues[k])).ToList();
+                            .Where(k => k >= expectedValues.Length || k >= actualValues.Length || !Same(k, expectedValues[k], actualValues[k])).ToList();
                         Assert.AreEqual(0, different.Count, $"Line {i + 1} differs: " + string.Join(", ", different.Take(10)
-                            .Select(k => $"[{k}] expected {(k < expectedValues.Length ? expectedValues[k] : "none")}, got {(k < actualValues.Length ? actualValues[k] : "none")}")));
+                            .Select(k => $"[{k}] {(k < columns.Length ? columns[k] : "?")} expected {(k < expectedValues.Length ? expectedValues[k] : "none")}, got {(k < actualValues.Length ? actualValues[k] : "none")}")));
                         continue;
                     }
 #endif

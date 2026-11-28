@@ -8,6 +8,9 @@
     <!-- net48 for the Windows build. Pass -p:OpenIrisTargetFramework=net10.0 for the portable (Linux) build
          of the core, the command line program and the tests; it builds into its own folders (below), so the
          two frameworks never write the same DLLs or intermediate files. -->
+    <!-- A TargetFramework given on the command line (-p:TargetFramework=...) would win over the one below in
+         this project but not in the ones it references: Directory.Build.targets stops the build then. -->
+    <OpenIrisRequestedTargetFramework>$(TargetFramework)</OpenIrisRequestedTargetFramework>
     <OpenIrisTargetFramework Condition="'$(OpenIrisTargetFramework)' == ''">net48</OpenIrisTargetFramework>
     <TargetFramework>$(OpenIrisTargetFramework)</TargetFramework>
     <OpenIrisIsNetFramework Condition="$(OpenIrisTargetFramework.StartsWith('net4'))">true</OpenIrisIsNetFramework>

@@ -8,4 +8,10 @@
   <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' == 'true' and '$(OutputPath)' == '$(OpenIrisPluginsDir)'">
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+  <!-- -p:TargetFramework=net10.0 would build this project for net10.0 with the net48 settings, and its
+       references for net48: ask for OpenIrisTargetFramework instead. -->
+  <Target Name="OpenIrisCheckTargetFramework" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform"
+          Condition="'$(UsingMicrosoftNETSdk)' == 'true' and '$(OpenIrisRequestedTargetFramework)' != '' and '$(OpenIrisRequestedTargetFramework)' != '$(OpenIrisTargetFramework)'">
+    <Error Text="Pass -p:OpenIrisTargetFramework=$(OpenIrisRequestedTargetFramework), not -p:TargetFramework=$(OpenIrisRequestedTargetFramework): OpenIrisTargetFramework also selects the packages, references and output folders, here and in the projects this one references." />
+  </Target>
 </Project>

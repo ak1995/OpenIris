@@ -247,8 +247,21 @@ namespace OpenIris
 
         [Category("Recording"), Description("Folder where data is saved. Shared by all profiles.")]
         [SharedSetting]
-        public string DataFolder { get => dataFolder; set => SetProperty(ref dataFolder, value, nameof(DataFolder)); }
+        public string DataFolder { get => dataFolder; set => SetProperty(ref dataFolder, PortableDataFolder(value), nameof(DataFolder)); }
         private string dataFolder = DefaultDataFolder; // Default value
+
+        // Off Windows, a Windows path (C:\OpenIrisData from settings saved on Windows or by an earlier version)
+        // would be a folder of that name next to OpenIris: the default instead.
+        private static string PortableDataFolder(string value)
+        {
+            if (string.IsNullOrEmpty(value) || System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)) return value;
+
+            bool windowsPath = (value.Length >= 2 && char.IsLetter(value[0]) && value[1] == ':') || value.StartsWith(@"\\", StringComparison.Ordinal);
+            if (!windowsPath) return value;
+
+            System.Diagnostics.Trace.WriteLine($"Data folder {value} is a Windows path: using {DefaultDataFolder} instead.");
+            return DefaultDataFolder;
+        }
 
         // C:\OpenIrisData on Windows; elsewhere (Linux) OpenIrisData in the home folder, as a C:\ path isn't one there.
         private static string DefaultDataFolder => System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)

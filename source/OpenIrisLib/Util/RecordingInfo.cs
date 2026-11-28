@@ -180,7 +180,7 @@ namespace OpenIris
             {
                 Section("Computer");
                 Line("Name", Environment.MachineName, 2);
-                Line("Windows", $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})", 2);
+                Line(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "Windows" : "OS", $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})", 2);
                 Line("Processor", $"{ProcessorName()?.Trim()}, {Environment.ProcessorCount} logical processors", 2);
                 Line("Memory", $"{TotalMemoryGB():0.0} GB", 2);
                 if (setup) Line("Free disk space", FreeSpace(dataFileName ?? settings.DataFolder), 2);

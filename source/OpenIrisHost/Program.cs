@@ -29,8 +29,9 @@ OpenIrisHost [options]
   --verbose        Show the log.
 
 The web client is at http://localhost:PORT/ (PORT is the ServiceListeningPort setting + 1, 9001 by default).
-Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 0 after a clean stop,
-1 for wrong arguments, 2 if OpenIris failed to start or tracking failed.";
+Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits; a second one quits at once.
+Exit code 0 after a clean stop, 1 for wrong arguments, 2 if OpenIris failed to start or tracking failed,
+130 after quitting at once.";
 
         private static int Main(string[] args)
         {
@@ -41,7 +42,15 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
                 switch (args[i])
                 {
                     case "--help": case "-h": Console.WriteLine(Usage); return 0;
-                    case "--profile" when i + 1 < args.Length: profile = args[++i]; break;
+                    case "--profile":
+                        if (i + 1 >= args.Length)
+                        {
+                            Console.Error.WriteLine("ERROR: --profile needs a value, the name of a settings profile.");
+                            return 1;
+                        }
+
+                        profile = args[++i];
+                        break;
                     case "--no-start": start = false; break;
                     case "--verbose": verbose = true; break;
                     default:
@@ -56,15 +65,27 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
             // The settings, profiles and sample videos are in the OpenIris folder, as for OpenIris.exe.
             Directory.SetCurrentDirectory(OpenIrisFolders.Program);
 
-            using var stop = new CancellationTokenSource();
-            Console.CancelKeyPress += (_, e) =>
+            // The first Ctrl+C (or SIGTERM) stops cleanly; a second one quits at once, in case stopping
+            // hangs. Not disposed: the handlers can still run while Main returns.
+            var stop = new CancellationTokenSource();
+            int signals = 0;
+            bool StopCleanly()
             {
-                e.Cancel = true; // Exit after stopping, not now.
+                if (Interlocked.Increment(ref signals) > 1)
+                {
+                    // Not the default handling of the signal: for SIGTERM that waits for Main too.
+                    Console.Error.WriteLine("Quitting without finishing.");
+                    Environment.Exit(130);
+                }
+
                 stop.Cancel();
-            };
+                return true;
+            }
+
+            Console.CancelKeyPress += (_, e) => e.Cancel = StopCleanly();
 #if !NETFRAMEWORK
             using var sigterm = System.Runtime.InteropServices.PosixSignalRegistration.Create(
-                System.Runtime.InteropServices.PosixSignal.SIGTERM, c => { c.Cancel = true; stop.Cancel(); });
+                System.Runtime.InteropServices.PosixSignal.SIGTERM, c => c.Cancel = StopCleanly());
 #endif
 
             // The eye tracker lives on one thread, as on the window's thread in OpenIris.exe: the web
@@ -122,7 +143,7 @@ Ctrl+C (or SIGTERM) stops tracking, finishes any recording and exits. Exit code 
                 }
             }
 
-            Console.WriteLine("Stopping...");
+            Console.WriteLine("Stopping... (Ctrl+C again to quit at once)");
             try
             {
                 // Stops recording too, after the last frame grabbed, and waits for the files to be written.

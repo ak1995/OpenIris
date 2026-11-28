@@ -19,6 +19,13 @@ namespace OpenIris.Tests
     [TestClass]
     public class SettingsProfilesTests
     {
+        /// <summary>
+        /// A data folder of this computer, for the tests of the shared settings: D:\NAME on Windows, /data/NAME
+        /// elsewhere (where OpenIris replaces Windows paths with its default folder).
+        /// </summary>
+        private static string Folder(string name) =>
+            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) ? @"D:\" + name : "/data/" + name;
+
         private string folder = string.Empty;
 
         [TestInitialize]
@@ -38,19 +45,19 @@ namespace OpenIris.Tests
             foreach (var oldFile in new[] { "EyeTrackerSettings.xml", EyeTrackerSettings.FileName })
             {
                 foreach (var f in Directory.GetFileSystemEntries(folder)) { if (File.Exists(f)) File.Delete(f); else Directory.Delete(f, true); }
-                new EyeTrackerSettings { SessionName = "Old", DataFolder = @"D:\OldData" }.Save(Path.Combine(folder, oldFile));
+                new EyeTrackerSettings { SessionName = "Old", DataFolder = Folder("OldData") }.Save(Path.Combine(folder, oldFile));
                 var oldText = File.ReadAllText(Path.Combine(folder, oldFile));
 
                 var settings = EyeTrackerSettings.LoadFromFolder(folder);
                 Assert.AreEqual(EyeTrackerSettings.DefaultProfileName, settings.Profile, oldFile);
                 Assert.AreEqual("Old", settings.SessionName, oldFile);
-                Assert.AreEqual(@"D:\OldData", settings.DataFolder, oldFile);
+                Assert.AreEqual(Folder("OldData"), settings.DataFolder, oldFile);
 
                 settings.Save();
                 var profile = File.ReadAllText(Path.Combine(folder, "Settings", "Default.xml"));
                 StringAssert.Contains(profile, "<SessionName>Old</SessionName>");
                 Assert.IsFalse(profile.Contains("DataFolder"), "Shared settings aren't in the profiles.");
-                StringAssert.Contains(File.ReadAllText(Path.Combine(folder, EyeTrackerSettings.FileName)), @"<Setting Name=""DataFolder"">D:\OldData</Setting>");
+                StringAssert.Contains(File.ReadAllText(Path.Combine(folder, EyeTrackerSettings.FileName)), $@"<Setting Name=""DataFolder"">{Folder("OldData")}</Setting>");
                 if (oldFile != EyeTrackerSettings.FileName)
                 {
                     Assert.AreEqual(oldText, File.ReadAllText(Path.Combine(folder, oldFile)), "The old file stays for the older version.");
@@ -65,7 +72,7 @@ namespace OpenIris.Tests
             var settings = EyeTrackerSettings.LoadFromFolder(folder);
             settings.SessionName = "First";
             settings.EyeTrackingPipeline = pipelines[0];
-            settings.DataFolder = @"D:\Data1";
+            settings.DataFolder = Folder("Data1");
 
             settings.SaveProfileAs("Second");
             settings.SessionName = "SecondSession";
@@ -78,16 +85,16 @@ namespace OpenIris.Tests
             Assert.AreEqual(EyeTrackerSettings.DefaultProfileName, settings.Profile);
             Assert.AreEqual("First", settings.SessionName);
             Assert.AreEqual(pipelines[0], settings.EyeTrackingPipeline);
-            Assert.AreEqual(@"D:\Data1", settings.DataFolder);
+            Assert.AreEqual(Folder("Data1"), settings.DataFolder);
             CollectionAssert.Contains(changed, nameof(EyeTrackerSettings.Profile));
             CollectionAssert.Contains(changed, nameof(EyeTrackerSettings.EyeTrackingPipeline));
             Assert.AreEqual(pipelines[0], settings.TrackingPipelineSettings == settings.AllTrackingPipelinesSettings[pipelines[0]] ? pipelines[0] : "wrong pipeline settings");
 
-            settings.DataFolder = @"D:\Data2";
+            settings.DataFolder = Folder("Data2");
             settings.SwitchProfile("Second");
             Assert.AreEqual("SecondSession", settings.SessionName);
             Assert.AreEqual(pipelines[1], settings.EyeTrackingPipeline);
-            Assert.AreEqual(@"D:\Data2", settings.DataFolder, "Shared: changed in one profile, seen in the other.");
+            Assert.AreEqual(Folder("Data2"), settings.DataFolder, "Shared: changed in one profile, seen in the other.");
             CollectionAssert.AreEqual(new[] { "Default", "Second" }, settings.Profiles);
 
             // Next start: the last profile, with the shared settings.
@@ -95,12 +102,12 @@ namespace OpenIris.Tests
             var next = EyeTrackerSettings.LoadFromFolder(folder);
             Assert.AreEqual("Second", next.Profile);
             Assert.AreEqual("SecondSession", next.SessionName);
-            Assert.AreEqual(@"D:\Data2", next.DataFolder);
+            Assert.AreEqual(Folder("Data2"), next.DataFolder);
 
             // Or a profile chosen at the start (--profile).
             var chosen = EyeTrackerSettings.LoadFromFolder(folder, "Default");
             Assert.AreEqual("First", chosen.SessionName);
-            Assert.AreEqual(@"D:\Data2", chosen.DataFolder);
+            Assert.AreEqual(Folder("Data2"), chosen.DataFolder);
             Assert.AreEqual("Second", EyeTrackerSettings.LoadFromFolder(folder, "Missing").Profile, "A missing profile falls back to the active one.");
         }
 
@@ -207,7 +214,7 @@ namespace OpenIris.Tests
         {
             var settings = EyeTrackerSettings.LoadFromFolder(folder);
             settings.SessionName = "Unsaved change";
-            settings.DataFolder = @"D:\ThisComputer";
+            settings.DataFolder = Folder("ThisComputer");
 
             var exported = Path.Combine(folder, "Exported.xml");
             settings.ExportProfile(EyeTrackerSettings.DefaultProfileName, exported);
@@ -220,7 +227,7 @@ namespace OpenIris.Tests
 
             // The settings file of older versions has the settings of the computer too: not imported.
             var old = Path.Combine(folder, "EyeTrackerSettings.xml");
-            new EyeTrackerSettings { SessionName = "Old", DataFolder = @"D:\OtherComputer" }.Save(old);
+            new EyeTrackerSettings { SessionName = "Old", DataFolder = Folder("OtherComputer") }.Save(old);
             settings.ImportProfile(old, "Old");
 
             Assert.AreEqual(EyeTrackerSettings.DefaultProfileName, settings.Profile, "Imported profiles don't become the active one.");
@@ -228,7 +235,7 @@ namespace OpenIris.Tests
             Assert.AreEqual("Unsaved change", EyeTrackerSettings.LoadFromFolder(folder, "Imported").SessionName, "Exported with the changes not saved yet.");
             var oldImported = EyeTrackerSettings.LoadFromFolder(folder, "Old");
             Assert.AreEqual("Old", oldImported.SessionName);
-            Assert.AreEqual(@"D:\ThisComputer", oldImported.DataFolder, "The settings of this computer stay.");
+            Assert.AreEqual(Folder("ThisComputer"), oldImported.DataFolder, "The settings of this computer stay.");
         }
     }
 }
