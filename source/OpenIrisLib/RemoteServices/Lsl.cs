@@ -31,7 +31,8 @@ namespace OpenIris
         static Lsl()
         {
             var file = System.IO.Path.Combine(OpenIrisFolders.Libraries, LibraryName + ".dll");
-            if (System.IO.File.Exists(file)) LoadLibrary(file);
+            // Only Windows has kernel32: elsewhere the DllImports look for liblsl.so the usual way.
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && System.IO.File.Exists(file)) LoadLibrary(file);
         }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

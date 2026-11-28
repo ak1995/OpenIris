@@ -129,9 +129,10 @@ namespace OpenIris
                 Trace.WriteLine($"LSL outlet '{name}' created with {numberOfChannels} channels.");
                 return true;
             }
-            catch (DllNotFoundException ex)
+            catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException || ex is TypeInitializationException)
             {
-                Trace.WriteLine("LSL native library (lsl.dll) not found, LSL streaming disabled: " + ex.Message);
+                // Once: the library won't appear while OpenIris runs.
+                Trace.WriteLine("LSL native library (lsl.dll, liblsl.so on Linux) not found, LSL streaming disabled: " + (ex.InnerException ?? ex).Message);
                 nativeLibraryMissing = true;
                 return false;
             }
