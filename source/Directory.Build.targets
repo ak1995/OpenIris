@@ -14,4 +14,20 @@
           Condition="'$(UsingMicrosoftNETSdk)' == 'true' and '$(OpenIrisRequestedTargetFramework)' != '' and '$(OpenIrisRequestedTargetFramework)' != '$(OpenIrisTargetFramework)'">
     <Error Text="Pass -p:OpenIrisTargetFramework=$(OpenIrisRequestedTargetFramework), not -p:TargetFramework=$(OpenIrisRequestedTargetFramework): OpenIrisTargetFramework also selects the packages, references and output folders, here and in the projects this one references." />
   </Target>
+  <!-- Portable build: use a libcvextern.so built on this machine (tools/linux/build-cvextern.sh) instead of the
+       NuGet one, which is built on Ubuntu 24.04 and can't load on newer releases. Copied over the NuGet copy in
+       runtimes/ubuntu-x64/native after every build and publish, wherever a project put one. Pass
+       -p:OpenIrisCvExtern=none to keep the NuGet library. -->
+  <PropertyGroup Condition="'$(OpenIrisIsNetFramework)' != 'true'">
+    <OpenIrisCvExtern Condition="'$(OpenIrisCvExtern)' == ''">$(MSBuildThisFileDirectory)..\native\linux-x64\libcvextern.so</OpenIrisCvExtern>
+  </PropertyGroup>
+  <Target Name="OpenIrisUseLocalCvExtern" AfterTargets="Build"
+          Condition="'$(OpenIrisIsNetFramework)' != 'true' and Exists('$(OpenIrisCvExtern)') and Exists('$(OutDir)runtimes/ubuntu-x64/native/libcvextern.so')">
+    <Copy SourceFiles="$(OpenIrisCvExtern)" DestinationFolder="$(OutDir)runtimes/ubuntu-x64/native" />
+    <Message Importance="high" Text="$(MSBuildProjectName): using the local $(OpenIrisCvExtern)" />
+  </Target>
+  <Target Name="OpenIrisUseLocalCvExternPublish" AfterTargets="Publish"
+          Condition="'$(OpenIrisIsNetFramework)' != 'true' and Exists('$(OpenIrisCvExtern)') and Exists('$(PublishDir)runtimes/ubuntu-x64/native/libcvextern.so')">
+    <Copy SourceFiles="$(OpenIrisCvExtern)" DestinationFolder="$(PublishDir)runtimes/ubuntu-x64/native" />
+  </Target>
 </Project>

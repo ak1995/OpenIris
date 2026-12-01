@@ -3,6 +3,9 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
+# Native libraries built on the machine (tools/linux/build-cvextern.sh)
+native/
+
 # The full quality sample videos (about 335 MB each), too large for git
 sample-videos/*.avi
 
