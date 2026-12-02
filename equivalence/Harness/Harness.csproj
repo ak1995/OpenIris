@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs an OpenIris tracking pipeline on a folder of PNG frames and writes every result at full precision.
+       Same source everywhere:
+         Windows, original OpenIris (.NET Framework 4.8):  -p:TargetFramework=net48 -p:OpenIrisLibDll=...\OpenIrisLib.dll -p:EmguVersion=...
+         Linux port (.NET 10):                              default; references ../../../OpenIris (ak1995/OpenIris ubuntu-26.04) -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>OpenIrisEquivalence</AssemblyName>
+    <EmguVersion Condition="'$(EmguVersion)' == ''">4.12.0.5764</EmguVersion>
+    <OpenIrisDir Condition="'$(OpenIrisDir)' == ''">$(MSBuildThisFileDirectory)../../../OpenIris/</OpenIrisDir>
+  </PropertyGroup>
+  <!-- Windows: against a built original OpenIrisLib.dll; the run folder gets OpenIris's own files. -->
+  <ItemGroup Condition="'$(OpenIrisLibDll)' != ''">
+    <Reference Include="OpenIrisLib"><HintPath>$(OpenIrisLibDll)</HintPath><Private>False</Private></Reference>
+    <PackageReference Include="Emgu.CV" Version="[$(EmguVersion)]" ExcludeAssets="runtime" />
+    <Reference Include="System.Drawing" Condition="'$(TargetFramework)' == 'net48'" />
+  </ItemGroup>
+  <!-- Linux: against the port. -->
+  <ItemGroup Condition="'$(OpenIrisLibDll)' == ''">
+    <PackageReference Include="Emgu.CV" Version="[$(EmguVersion)]" />
+    <ProjectReference Include="$(OpenIrisDir)source/OpenIrisLib/OpenIrisLib.csproj"
+                      AdditionalProperties="OpenIrisTargetFramework=net10.0;Platform=x64" SetTargetFramework="TargetFramework=net10.0" />
+  </ItemGroup>
+</Project>
