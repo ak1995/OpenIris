@@ -347,17 +347,41 @@ namespace OpenIris
         /// next frame). An access violation (memory of a camera buffer released) is caught here,
         /// which needs this attribute in .NET Framework, and a method that isn't async.
         /// </summary>
+        /// <remarks>The overlay is drawn by the tracking pipeline, as in the OpenIris window
+        /// (EyeTrackingPipelineBase.UpdatePipelineEyeImage): the standard drawing for the built-in
+        /// pipelines, and a plugin's own view for pipelines that draw one (the DPI plugin shows its pupil
+        /// fit, P1, P4 and search regions).</remarks>
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
-        private static byte[]? Jpeg(ImageEye imageEye, bool overlay, EyeCalibration calibration, EyeTrackingPipelineSettings settings)
+        private static byte[]? Jpeg(ImageEye imageEye, bool overlay, EyeTrackerImagesAndData imagesAndData, Eye whichEye, EyeTrackingPipelineBase? pipeline)
         {
             try
             {
-                using var image = overlay ? EyeImageOverlay.DrawAllData(imageEye, calibration, settings) : imageEye.Image.Convert<Bgr, byte>();
-                if (image is null) return null;
+                IInputArray? drawn;
+                if (!overlay)
+                {
+                    drawn = imageEye.Image.Convert<Bgr, byte>();
+                }
+                else if (pipeline != null)
+                {
+                    // One drawing at a time per pipeline: a plugin may keep working images for it.
+                    lock (pipeline) drawn = pipeline.UpdatePipelineEyeImage(whichEye, imagesAndData);
+                }
+                else
+                {
+                    drawn = EyeImageOverlay.DrawAllData(imageEye, imagesAndData.Calibration.EyeCalibrationParameters[whichEye], imagesAndData.TrackingSettings);
+                }
 
-                using var buffer = new VectorOfByte();
-                CvInvoke.Imencode(".jpg", image, buffer, new KeyValuePair<ImwriteFlags, int>(ImwriteFlags.JpegQuality, 80));
-                return buffer.ToArray();
+                if (drawn is null) return null;
+                try
+                {
+                    using var buffer = new VectorOfByte();
+                    CvInvoke.Imencode(".jpg", drawn, buffer, new KeyValuePair<ImwriteFlags, int>(ImwriteFlags.JpegQuality, 80));
+                    return buffer.ToArray();
+                }
+                finally
+                {
+                    (drawn as IDisposable)?.Dispose();
+                }
             }
             catch (Exception ex) when (ex is ObjectDisposedException || ex is NullReferenceException || ex is AccessViolationException)
             {
@@ -376,7 +400,8 @@ namespace OpenIris
             var imageEye = imagesAndData?.Images[whichEye];
             if (imagesAndData is null || imageEye is null) throw HttpException.NotFound("No image.");
 
-            var jpeg = Jpeg(imageEye, overlay != "false", imagesAndData.Calibration.EyeCalibrationParameters[whichEye], imagesAndData.TrackingSettings)
+            var pipeline = eyeTracker.ImageProcessor?.PipelineForUI?[whichEye];
+            var jpeg = Jpeg(imageEye, overlay != "false", imagesAndData, whichEye, pipeline)
                 ?? throw new HttpException(503, "The image changed while reading it, try again.");
 
             HttpContext.Response.ContentType = "image/jpeg";
