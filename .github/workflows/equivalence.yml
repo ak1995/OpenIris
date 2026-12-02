@@ -44,6 +44,10 @@ jobs:
         shell: pwsh
         run: |
           $lib = (Get-ChildItem -Recurse -Filter OpenIrisLib.dll old/OpenIris/bin/x64/Debug | Select-Object -First 1).DirectoryName
+          # The authors' sources say 'using OpenIris.UI', which in this OpenIris lives in OpenIrisWinForms.dll; their
+          # project file lists only OpenIrisLib. Add that one reference (found through ReferencePath); no code changes.
+          $proj = 'old/OpenIrisDPI/OpenIrisDPI/OpenIrisDPI.csproj'
+          (Get-Content $proj -Raw) -replace '<Reference Include="OpenIrisLib">', '<Reference Include="OpenIrisWinForms" /><Reference Include="OpenIrisLib">' | Set-Content $proj
           msbuild old/OpenIrisDPI/OpenIrisDPI/OpenIrisDPI.csproj -restore -p:Configuration=Debug -p:Platform=AnyCPU "-p:ReferencePath=$lib\" -nologo -v:m
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-ChildItem -Recurse -Filter OpenIrisDPI.dll old | Select-Object FullName | Format-Table -AutoSize
