@@ -15,6 +15,31 @@ OpenIris has a user-friendly graphical interface, basic tracking algorithm, and 
 </p>
 
 
+# This fork: OpenIris on Ubuntu (Linux)
+
+This is a fork of **[ocular-motor-lab/OpenIris](https://github.com/ocular-motor-lab/OpenIris)**. OpenIris is the work
+of the [Ocular-Motor lab @ UC Berkeley](https://omlab.berkeley.edu/): Jorge Otero-Millan, Roksana Sadeghi and
+contributors, including Ryan Ressmeyer and Jacob Yates. All credit for OpenIris, its tracking pipelines and its
+design goes to them. Please cite their paper (below) if you use it, in either version.
+
+The `ubuntu-26.04` branch runs OpenIris on Linux. It adds the following and **does not change the tracking code**:
+- **Initial Linux port**, by Declan Rowley ([decrow3](https://github.com/decrow3)):
+  - a portable .NET 10 build of the core, the command line and the tests;
+  - `OpenIrisHost`, which runs OpenIris without a window and controls it from a browser;
+  - Linux CI;
+  - test baselines for the re-encoded sample videos.
+- **Ubuntu 26.04 and rig work**, by Aravind Krishna (Huk lab, UCLA), with Claude Code (Anthropic):
+  - Emgu CV's native library built for FFmpeg 8;
+  - an Aravis camera plugin for FLIR Blackfly S cameras;
+  - eye images in the web client drawn by the tracking pipeline itself, as in the Windows window;
+  - the equivalence tests.
+- **Equivalence with the original:** the same frames give bit-identical results on Linux and on the original's
+  current main on Windows (JOM, SimpleCentroid, and the OpenIrisDPI plugin; video decoding too). Linux must run
+  with OpenCV's IPP disabled (`OPENCV_IPP=disabled`). Method and results: branch `equivalence`,
+  [`equivalence/README.md`](https://github.com/ak1995/OpenIris/blob/equivalence/equivalence/README.md).
+
+The license is unchanged (AGPL-3.0, see `LICENSE`).
+
 # Quick Start
 >[!NOTE]
 > OpenIris can only work on Windows 10 or later versions (for now!)
