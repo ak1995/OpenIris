@@ -97,10 +97,11 @@ namespace OpenIris.ImageGrabbing
             // Grab the image from the particular camera implementation
             var image = GrabImageFromCamera();
 
+            // No frame (a timeout or an incomplete frame): the grabbing loop asks again.
+            if (image is null) return null;
+
             image.TimeStamp.TimeGrabbed = EyeTrackerDebug.TimeElapsed.TotalSeconds;
             image.TimeStamp.DateTimeGrabbed = DateTime.Now;
-
-            if (image is null) return null;
 
             // Check if the timestamp is correct
             if (LastFrameNumber > image.TimeStamp.FrameNumber)

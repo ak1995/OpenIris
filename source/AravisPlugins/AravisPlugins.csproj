@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cameras through Aravis (libaravis-0.8), the open-source GenICam library for USB3 Vision and GigE Vision
+       cameras on Linux: FLIR Blackfly S and others, without the Spinnaker SDK. Portable build only:
+       dotnet build source/AravisPlugins/AravisPlugins.csproj -p:OpenIrisTargetFramework=net10.0 -p:Platform=x64
+       Needs the Aravis library at run time: sudo apt install libaravis-0.8-0 (see README.md here). -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <OutputPath>$(OpenIrisPluginsDir)</OutputPath>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Emgu.CV" />
+    <PackageReference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenIrisLib\OpenIrisLib.csproj">
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
+  <Target Name="AravisPluginsIsPortableOnly" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform" Condition="'$(OpenIrisIsNetFramework)' == 'true'">
+    <Error Text="AravisPlugins is for the portable (Linux) build: pass -p:OpenIrisTargetFramework=net10.0. On Windows, use the Spinnaker plugins." />
+  </Target>
+</Project>
