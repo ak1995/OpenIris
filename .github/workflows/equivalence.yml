@@ -68,9 +68,17 @@ jobs:
           $libB = (Resolve-Path runB/OpenIrisLib.dll).Path
           dotnet build eq/equivalence/DpiCurrent/DpiCurrent.csproj "-p:OpenIrisLibDll=$libB" "-p:DpiSources=$((Resolve-Path old/OpenIrisDPI/OpenIrisDPI).Path)\" -o runB/Plugins -nologo -v:m
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build eq/equivalence/Harness/Harness.csproj -p:TargetFramework=net48 "-p:OpenIrisLibDll=$libA" -p:EmguVersion=4.1.1.3497 "-p:BaseIntermediateOutputPath=obj-A\" -o runA -nologo -v:m
+          # A separate copy of the (unchanged) harness source per build, so the two restores can't mix.
+          Copy-Item -Recurse -Force eq/equivalence/Harness harnessA
+          dotnet restore harnessA/Harness.csproj -p:TargetFramework=net48 "-p:OpenIrisLibDll=$libA" -p:EmguVersion=4.1.1.3497
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build eq/equivalence/Harness/Harness.csproj -p:TargetFramework=net48 "-p:OpenIrisLibDll=$libB" -p:EmguVersion=4.12.0.5764 "-p:BaseIntermediateOutputPath=obj-B\" -o runB -nologo -v:m
+          dotnet build harnessA/Harness.csproj --no-restore -p:TargetFramework=net48 "-p:OpenIrisLibDll=$libA" -p:EmguVersion=4.1.1.3497 -o runA -nologo -v:m
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # A separate copy of the (unchanged) harness source per build, so the two restores can't mix.
+          Copy-Item -Recurse -Force eq/equivalence/Harness harnessB
+          dotnet restore harnessB/Harness.csproj -p:TargetFramework=net48 "-p:OpenIrisLibDll=$libB" -p:EmguVersion=4.12.0.5764
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build harnessB/Harness.csproj --no-restore -p:TargetFramework=net48 "-p:OpenIrisLibDll=$libB" -p:EmguVersion=4.12.0.5764 -o runB -nologo -v:m
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item -Force runA/OpenIris.exe.config runA/OpenIrisEquivalence.exe.config
           Copy-Item -Force runB/OpenIris.exe.config runB/OpenIrisEquivalence.exe.config
