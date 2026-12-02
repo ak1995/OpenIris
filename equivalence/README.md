@@ -39,4 +39,10 @@ Each build ran with OpenCV's IPP on (the default) and off.
   2026-10 OpenIris that DDPI was published with, it differs only in where P1 is found on some frames, and that
   difference comes from OpenIris/OpenCV itself, not from the port.
 
+Credits:
+- OpenIris: the Ocular-Motor lab at UC Berkeley (Sadeghi, Ressmeyer, Yates & Otero-Millan, ETRA 2024).
+- OpenIrisDPI: Ryan Ressmeyer et al. (J Neurosci Methods 2026).
+- Initial Linux port: Declan Rowley (decrow3).
+- Ubuntu 26.04 work and these tests: Aravind Krishna (Huk lab, UCLA), with Claude Code (Anthropic).
+
 Reproduce: `python3 compare.py results` (the Windows results are the run's `equivalence-results` artifact).
