@@ -48,6 +48,8 @@ namespace OpenIris
         private StreamWriter? eventFile;
         private StreamWriter? dataFile;
         private StreamWriter? calibratedDataFile;
+        private StreamWriter? clockFile;
+        private double lastClockSync = double.NegativeInfinity;
         private EyeTrackerLog? log;
 
         // RangeToRecord will keep track fo the range of frame numbers that need to be recorded.
@@ -225,6 +227,8 @@ namespace OpenIris
                     dataFile = null;
                     calibratedDataFile?.Dispose();
                     calibratedDataFile = null;
+                    clockFile?.Dispose();
+                    clockFile = null;
 
                     processedVideoWriter?.Dispose();
                     processedVideoWriter = null;
@@ -448,6 +452,7 @@ namespace OpenIris
             }
 
             dataFile.WriteLine(images.dataAndImages.Data?.GetStringLine() ?? string.Empty);
+            if (EyeTrackerDebug.TimeElapsed.TotalSeconds - lastClockSync >= 1.0) WriteClockSync();
             calibratedDataFile?.WriteLine(images.dataAndImages.Data?.GetCalibratedStringLine() ?? string.Empty);
 
             //
@@ -498,6 +503,26 @@ namespace OpenIris
             return true;
         }
 
+        /// <summary>
+        /// Once a second, writes OpenIris's stopwatch (the DebugTime* columns of the data file) next to the
+        /// PC's real-time clock (Unix seconds, the clock of Psychtoolbox's GetSecs and flip times on Linux)
+        /// to the -clock.txt file, so analysis can put the time each frame reached the PC on the stimulus
+        /// clock. The stopwatch is read before and after the clock; Uncertainty is the difference.
+        /// </summary>
+        private void WriteClockSync()
+        {
+            if (clockFile is null)
+            {
+                clockFile = new StreamWriter(DataFileName.Replace(".txt", "-clock.txt"));
+                clockFile.WriteLine("Stopwatch UnixTime Uncertainty");
+            }
+            var before = EyeTrackerDebug.TimeElapsed.TotalSeconds;
+            var unixTime = (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds;
+            var after = EyeTrackerDebug.TimeElapsed.TotalSeconds;
+            clockFile.WriteLine(FormattableString.Invariant($"{(before + after) / 2:0.0000000} {unixTime:0.000000} {after - before:0.0000000}"));
+            lastClockSync = after;
+        }
+
         private bool RecordEvent(EyeTrackerEvent eyeTrackerEvent)
         {
             // The first time open the file
@@ -529,6 +554,7 @@ namespace OpenIris
             eventFile?.Dispose();
             dataFile?.Dispose();
             calibratedDataFile?.Dispose();
+            clockFile?.Dispose();
             log?.Dispose();
 
             rawVideoWriters = null;

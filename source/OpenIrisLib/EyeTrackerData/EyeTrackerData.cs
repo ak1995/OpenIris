@@ -112,7 +112,7 @@ namespace OpenIris
 
             Add(line, dataLeft.Timestamp.FrameNumber);
             Add(line, dataLeft.Timestamp.FrameNumberRaw);
-            Add(line, dataLeft.Timestamp.Seconds);
+            AddTime(line, dataLeft.Timestamp.Seconds);
             Add(line, dataLeft.Pupil.Center.X);
             Add(line, dataLeft.Pupil.Center.Y);
             Add(line, dataLeft.Pupil.Size.Width);
@@ -131,7 +131,7 @@ namespace OpenIris
 
             Add(line, dataRight.Timestamp.FrameNumber);
             Add(line, dataRight.Timestamp.FrameNumberRaw);
-            Add(line, dataRight.Timestamp.Seconds);
+            AddTime(line, dataRight.Timestamp.Seconds);
             Add(line, dataRight.Pupil.Center.X);
             Add(line, dataRight.Pupil.Center.Y);
             Add(line, dataRight.Pupil.Size.Width);
@@ -176,9 +176,9 @@ namespace OpenIris
             Add(line, extraData.Double6);
             Add(line, extraData.Double7);
 
-            Add(line, dataLeft.Timestamp.TimeGrabbed);
-            Add(line, dataRight.Timestamp.TimeGrabbed);
-            Add(line, TimeProcessed);
+            AddTime(line, dataLeft.Timestamp.TimeGrabbed);
+            AddTime(line, dataRight.Timestamp.TimeGrabbed);
+            AddTime(line, TimeProcessed);
 
             // Columns added in 0.2, after the original ones so files and readers of older versions
             // keep their column order. ROI of each eye image in the camera image, in pixels (X, Y,
@@ -197,6 +197,10 @@ namespace OpenIris
 
         // Write a value of the line, separated by a space from the previous one.
         private static void Add(StringBuilder line, double value) => Separate(line).Append(Format(value.ToString("0.0000")));
+
+        // Times (camera timestamp, PC grab and processing times) in microseconds: at 500-1000 Hz a frame
+        // lasts 1-2 ms, so 0.1 ms would be too coarse to map camera frames onto the PC clock.
+        private static void AddTime(StringBuilder line, double value) => Separate(line).Append(Format(value.ToString("0.000000")));
 
         private static void Add(StringBuilder line, float value) => Separate(line).Append(Format(value.ToString("0.0000")));
 
@@ -368,7 +372,7 @@ namespace OpenIris
 
             var line = new StringBuilder(512);
             Add(line, FrameNumber);
-            Add(line, Seconds);
+            AddTime(line, Seconds);
             foreach (var value in values) Add(line, value);
             return line.ToString();
         }
